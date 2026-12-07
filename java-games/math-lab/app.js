@@ -93,7 +93,24 @@ export function startMathLab() {
   }
   const requestedMode = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mode');
   if (requestedMode && [...$("mode").options].some(option => option.value === requestedMode)) $("mode").value = requestedMode;
-  $("mode").onchange = next;
+  const requestedDifficulty = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("difficulty");
+  if (DIFFICULTIES.includes(requestedDifficulty)) $("difficulty").value = requestedDifficulty;
+  $("mode").onchange = () => {
+    // A skill-scoped mastery panel cannot be reused for a different focused mode.
+    // Re-enter the same page with the selected skill, preserving class/guest scope.
+    if (typeof location !== "undefined" && typeof location.assign === "function" &&
+        new URL(location.href).searchParams.has("practiceSkill")) {
+      const url = new URL(location.href);
+      const mode = $("mode").value;
+      url.searchParams.set("mode", mode);
+      url.searchParams.set("difficulty", $("difficulty").value);
+      if (mode === "mixed") url.searchParams.delete("practiceSkill");
+      else url.searchParams.set("practiceSkill", "node:advanced:math-lab:" + mode);
+      location.assign(url.pathname + url.search + url.hash);
+      return;
+    }
+    next();
+  };
   $("difficulty").onchange = next;
   window.addEventListener("pagehide", () => { if (instance) tracker.skip(instance); });
   // A page restored from the back/forward cache cannot retain an expired round.
