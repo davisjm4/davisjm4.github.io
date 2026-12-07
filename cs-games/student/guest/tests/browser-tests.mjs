@@ -146,6 +146,11 @@ await mathDirect.locator('.live-skill-progress [data-action="confirm-mastery-att
 await mathDirect.waitForFunction(() => document.querySelector('.live-skill-progress')?.textContent.includes('Attempt 2'));
 check((await store(mathDirect)).events.length === 1, 'starting a new mastery attempt preserves prior Math Lab evidence');
 check((await mathDirect.locator('.live-skill-progress').innerText()).includes('Attempt 2'), 'Math Lab progress shows the new mastery attempt');
+check(await mathDirect.getByText('New mastery attempt started. Your earlier evidence is preserved.', { exact: true }).count() === 1, 'mastery restart success is announced only once');
+await mathDirect.selectOption('#mode', 'casting');
+await mathDirect.waitForURL(url => url.searchParams.get('practiceSkill') === 'node:advanced:math-lab:casting');
+await mathDirect.waitForSelector('.live-skill-progress', {state:'visible'});
+check((await mathDirect.locator('.live-skill-progress').innerText()).includes('Casting'), 'mode change switches the mastery target');
 await mathDirect.goto(BASE + '/java-games/math-lab/?mode=mixed');
 await mathDirect.waitForSelector('.live-skill-progress', { state: 'visible' });
 check(await mathDirect.locator('.live-skill-progress progress').isVisible(), 'Mixed Math Lab also provides a mastery progress bar');
