@@ -13,6 +13,28 @@ import { measure } from "./heuristics.mjs"; import { parseIfChain, parseSwitch, 
 const here = path.dirname(fileURLToPath(import.meta.url)); const N = Number(process.argv[2] || 400); const HELD_OUT = 1357911;
 let checks = 0; const ok = (c, m) => { assert.ok(c, m); checks++; };
 const LEVELS2 = ["Intermediate", "Advanced"], LEVELS3 = ["Beginner", "Intermediate", "Advanced"];
+// Ordinary threshold tracing: each printed branch must be reachable and the
+// keyed input must exercise different branches, including the fallback.
+for (const level of LEVELS3) {
+  const counts = new Map();
+  for (let i = 0; i < 300; i++) {
+    const q = generateCoverage(makeRng(73129 + i * 104729), level, "else-if-order");
+    const arms = [...q.code.matchAll(/(?:else )?if \(\w+ (>=|>|<=|<) (-?\d+)\) \{\s*System\.out\.println\("([^"]+)"\);/g)];
+    const fallback = q.code.match(/else \{\s*System\.out\.println\("([^"]+)"\);/);
+    const input = Number(q.code.match(/int \w+ = (-?\d+);/)[1]);
+    const test = (x, a) => ({">": x > +a[2], ">=": x >= +a[2], "<": x < +a[2], "<=": x <= +a[2]})[a[1]];
+    ok(arms.length === LEVELS3.indexOf(level)+2 && fallback, "complete threshold chain");
+    const output = x => arms.find(a => test(x,a))?.[3] ?? fallback[1];
+    const labels = [...arms.map(a => a[3]),fallback[1]];
+    const reachable = new Set(Array.from({length: 502}, (_, j) => output(j - 251)));
+    ok(labels.every(l => reachable.has(l)), "all displayed branches must be reachable");
+    ok(output(input) === q.answerText, "displayed branch trace agrees with correct answer");
+    const index = labels.indexOf(q.answerText);
+    counts.set(index,(counts.get(index)||0)+1);
+  }
+  ok(counts.size === LEVELS3.indexOf(level)+3 && Math.min(...counts.values()) >= 15, "vary which branch wins across seeds");
+}
+
 const FAMILIES = {
   "coverage/fix-boundary": { levels: LEVELS3, gen: (r, L) => generateCoverage(r, L, "fix-boundary") },
   "coverage/equivalent-chain": { levels: LEVELS3, gen: (r, L) => generateCoverage(r, L, "equivalent-chain") },
