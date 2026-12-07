@@ -15,6 +15,7 @@ export function startMathLab() {
   // the Learning Map. Give the shared mastery panel a concrete Math Lab skill
   // and a safe route back to the student's own learning map.
   function ensureMasteryContext() {
+    if (typeof location === "undefined" || typeof history === "undefined" || typeof history.replaceState !== "function") return;
     const current = new URL(location.href);
     const params = current.searchParams;
     let changed = false;
@@ -84,9 +85,10 @@ export function startMathLab() {
       $("feedback").focus(); stats();
     };
     $("next").onclick = next;
-    window.dispatchEvent(new CustomEvent("csg:practice-context", {
-      detail: { mode: q.mode, difficulty: q.difficulty ?? null, skill: q.skill ?? null }
-    }));
+    if (typeof CustomEvent === "function" && typeof window.dispatchEvent === "function")
+      window.dispatchEvent(new CustomEvent("csg:practice-context", {
+        detail: { mode: q.mode, difficulty: q.difficulty ?? null, skill: q.skill ?? null }
+      }));
     stats();
   }
   const requestedMode = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mode');
