@@ -1,4 +1,4 @@
-import * as E from "./engine.js?v=bool-v6";
+import * as E from "./engine.js?v=bool-v7";
 import { sessionTracker, addSessionNavigation, roundSummary } from "../session.js?v=guest-map-v1";
 import { labEvidence } from "../lab-evidence.js?v=lab-evidence-v1";
 import { mountRangeExplorer } from "./range-explorer.js?v=range-explorer-v3";
