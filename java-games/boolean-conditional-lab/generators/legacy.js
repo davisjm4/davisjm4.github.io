@@ -4,7 +4,7 @@
 import { pick, int, chance, shuffle, sample, reject, retry, join } from "./core.js?v=bool-v6";
 import * as B from "./bool.js?v=bool-v6";
 import { challenge } from "./schema.js?v=bool-v6";
-import { generateCoverage } from "./coverage.js";
+import { generateCoverage } from "./coverage.js?v=bool-v7";
 
 // ---------- shared: comparison/flag atoms and sound representative inputs ----------
 const NUMS = [["score", 0, 100], ["age", 0, 99], ["temperature", -10, 110], ["speed", 0, 120], ["level", 1, 50], ["points", 0, 200], ["items", 0, 30], ["minutes", 0, 90], ["battery", 0, 100], ["hour", 0, 23]];

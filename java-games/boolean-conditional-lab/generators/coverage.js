@@ -103,6 +103,7 @@ function predictQ(rng, L, fam, stmts, vars, env, question, explain, mis, extra =
   const allLabels = [...new Set(JSON.stringify(stmts).match(/"s":"[^"]+"/g).map(x => x.slice(5, -1)))];
   for (const l of shuffle(allLabels, rng)) if (outText([l]) !== text) wrong.splice(Math.min(wrong.length, 2), 0, { text: outText([l]), tag: "other-branch", claim: { t: "out", p: "c", in: vars.map(([v]) => env[v]), is: javaOut([l]) } });
   const decl = vars.map(([v]) => `int ${v} = ${env[v]};`).join("\n") + "\n";
+  if (extra.includeNoOutput && real.length) wrong.push({ text: outText([]), tag: "misses-else", claim: { t: "out", p: "c", in: vars.map(([v]) => env[v]), is: "" } });
   const distinct = new Set(wrong.map(w => w.text)).size; if (!distinct) reject("no distractor");
   return challenge({ ...base(fam), rng, count: Math.min(4, 1 + distinct), question, code: codeOf(stmts, decl), correct: { text, tag: "correct", claim: { t: "out", p: "c", in: vars.map(([v]) => env[v]), is: javaOut(real) } }, wrong,
     explanation: explain(real), structure: `${fam}|${shapeOf(stmts)}`, complexity: complexity(fam, stmts, vars.length, extra.cx || 0),
@@ -121,15 +122,21 @@ F.boundary = (rng, L) => {
   return predictQ(rng, L, "boundary", stmts, [[ctx.v, ctx.lo, ctx.hi]], env, "What is printed?", o => `${firstTrueExplain(stmts, env)(o)} Remember: >= includes the boundary value; > does not.`, CHAIN_MIS);
 };
 F["else-if-order"] = (rng, L) => {
-  const ctx = pick(CONTEXTS, rng); const n = L === "Beginner" ? 2 : L === "Intermediate" ? 3 : 4; // contexts carry 5 labels: n arms + else
-  // conditions overlap and are NOT ordered most-selective first
-  const ts = thresholds(rng, ctx, n); const ord = shuffle(ts, rng); if (ord.every((x, i) => x === ts[i])) reject("already ordered");
-  const arms = ord.map((t, i) => ({ cond: B.CMP(ctx.v, pick([">=", ">"], rng), t), body: [P(ctx.labels[i])] }));
-  const stmts = [chain(arms, chance(0.6, rng) ? [P(ctx.labels[n])] : null)];
-  const hitCount = e => arms.filter(a => B.evaluate(a.cond, e)).length;
-  const envs = domainOf([[ctx.v, ctx.lo, ctx.hi]]).filter(e => hitCount(e) >= 2); if (!envs.length) reject("no overlap");
-  const env = pick(envs, rng);
-  return predictQ(rng, L, "else-if-order", stmts, [[ctx.v, ctx.lo, ctx.hi]], env, "Several conditions are true for this value. What is printed?", firstTrueExplain(stmts, env), ["all-true-branches", "last-true-branch", "else-also-runs"]);
+  const ctx = pick(CONTEXTS, rng);
+  const n = L === "Beginner" ? 2 : L === "Intermediate" ? 3 : 4;
+  // Ordinary tracing uses complete, reachable branches. Deliberately shadowed
+  // conditions belong in the unreachable/fix-order debugging families.
+  const { stmts } = descendingChain(rng, ctx, n, { ascending: chance(0.5, rng), withElse: true });
+  const s = stmts[0];
+  const domain = domainOf([[ctx.v, ctx.lo, ctx.hi]]);
+  const buckets = [...s.arms.map(a => a.body[0].s), s.elseBody[0].s].map(label =>
+    domain.filter(e => run(stmts, e)[0] === label));
+  if (buckets.some(b => !b.length)) reject("unreachable trace branch");
+  // Choose the output branch first, not merely a random input from the range.
+  const env = pick(pick(buckets, rng), rng);
+  return predictQ(rng, L, "else-if-order", stmts, [[ctx.v, ctx.lo, ctx.hi]], env,
+    "What is printed when this if / else-if / else chain runs?",
+    firstTrueExplain(stmts, env), CHAIN_MIS, { includeNoOutput: true });
 };
 F.overlapping = (rng, L) => {
   const ctx = pick(CONTEXTS, rng); const n = L === "Beginner" ? 2 : L === "Intermediate" ? 3 : 4; const ts = thresholds(rng, ctx, n);

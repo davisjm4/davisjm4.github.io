@@ -6,8 +6,8 @@ import { makeRng, pick } from "./generators/core.js?v=bool-v6";
 import * as B from "./generators/bool.js?v=bool-v6";
 import { generateTruthTable } from "./generators/truth-table.js?v=bool-v6";
 import { generateSwitch } from "./generators/switch-if.js?v=bool-v6";
-import { generateCoverage } from "./generators/coverage.js?v=bool-v6";
-import { evaluateFamily, branchFamily, conditionsFamily, equivalentFamily, shortFamily, identifyFamily, constructFamily } from "./generators/legacy.js?v=bool-v6";
+import { generateCoverage } from "./generators/coverage.js?v=bool-v7";
+import { evaluateFamily, branchFamily, conditionsFamily, equivalentFamily, shortFamily, identifyFamily, constructFamily } from "./generators/legacy.js?v=bool-v7";
 
 export { makeRng };
 export const booleanGame = {
