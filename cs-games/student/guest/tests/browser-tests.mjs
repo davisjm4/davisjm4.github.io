@@ -133,6 +133,25 @@ for (const id of await page.locator('li[data-node-id^="node:advanced:math-lab"]'
 check(perSkill === 11, 'every answer is credited to exactly one Math Lab skill (3 focused + 8 mixed = 11), got ' + perSkill);
 check(await stat(page, 'Questions answered') === '11', 'total matches');
 
+section('Math Lab mastery panel on direct and mixed launches');
+const M = await ctxWith();
+const mathDirect = await open(M, BASE + '/java-games/math-lab/?mode=modulus');
+await mathDirect.waitForSelector('.live-skill-progress', { state: 'visible' });
+check(await mathDirect.locator('.live-skill-progress progress').isVisible(), 'direct Math Lab launches with a mastery progress bar');
+check(new URL(mathDirect.url()).searchParams.get('practiceSkill') === 'node:advanced:math-lab:modulus', 'direct Math Lab progress is scoped to its actual mode');
+await answerMath(mathDirect, 1);
+await mathDirect.locator('.live-skill-progress [data-action="new-mastery-attempt"]').waitFor({ state: 'visible' });
+await mathDirect.locator('.live-skill-progress [data-action="new-mastery-attempt"]').click();
+await mathDirect.locator('.live-skill-progress [data-action="confirm-mastery-attempt"]').click();
+await mathDirect.waitForFunction(() => document.querySelector('.live-skill-progress')?.textContent.includes('Attempt 2'));
+check((await store(mathDirect)).events.length === 1, 'starting a new mastery attempt preserves prior Math Lab evidence');
+check((await mathDirect.locator('.live-skill-progress').innerText()).includes('Attempt 2'), 'Math Lab progress shows the new mastery attempt');
+await mathDirect.goto(BASE + '/java-games/math-lab/?mode=mixed');
+await mathDirect.waitForSelector('.live-skill-progress', { state: 'visible' });
+check(await mathDirect.locator('.live-skill-progress progress').isVisible(), 'Mixed Math Lab also provides a mastery progress bar');
+check(/^node:advanced:math-lab:/.test(new URL(mathDirect.url()).searchParams.get('practiceSkill') || ''), 'Mixed Math Lab progress is tied to a real assessed skill, not a fictional mixed skill');
+await M.close();
+
 section('Real CSP game event');
 const csp = await open(A, BASE + '/csp-games/boolean-gatekeeper/'); await csp.selectOption('#mode', 'evaluate'); await csp.waitForSelector('#true');
 await csp.click('#true'); await csp.click('#check'); await csp.waitForTimeout(200);
