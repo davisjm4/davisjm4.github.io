@@ -123,8 +123,10 @@ export async function mountPracticeProgress(returnTo, profile) {
     meter.setAttribute('aria-label',heading);
     meter.setAttribute('aria-valuetext',target.complete?'Target met':target.count);
     remaining.textContent = target.complete?'Choose the next skill or activity, return to the learning map, or keep practicing.':`${formatPercent(target.accuracy)} accuracy required${target.accuracyPercent==null?'':` · ${formatPercent(target.accuracyPercent)} so far`}`;
-    details.hidden = target.complete || !target.detail.length;
-    details.querySelector('ul').replaceChildren(...target.detail.map(text=>el('li',{text})));
+    const shownChecks = new Set(target.qualification.map(check=>check.text));
+    const additionalDetails = target.detail.filter(text=>!shownChecks.has(text));
+    details.hidden = target.complete || !additionalDetails.length;
+    details.querySelector('ul').replaceChildren(...additionalDetails.map(text=>el('li',{text})));
     if (target.complete) status.textContent = 'Target met.';
     back.hidden = !target.complete;
   }
@@ -148,7 +150,7 @@ export async function mountPracticeProgress(returnTo, profile) {
       currentPractice=node.practice.find(link=>link.activityId===result.tiers[result.goal]?.practice?.activityId)??node.practice[0];
       startAttempt=async()=>{
         guestStore().startMasteryAttempt({nodeId,courseId:node.courseId,requestId:crypto.randomUUID(),expectedAttemptId:result.attempt?.id??null,evidenceIds:events.map(e=>e.id)});
-        last='';refresh();status.textContent='New mastery attempt started. Your earlier evidence is preserved.';
+        last='';refresh();
       };
       const target=skillTarget({proficiency:result});
       paint(node.title,target);
